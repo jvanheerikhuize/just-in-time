@@ -84,3 +84,9 @@ The game uses an event-driven architecture with 7 systems coordinated by a centr
 ## License
 
 MIT
+
+## Roadmap
+
+See [specs/features/](specs/features/) for feature roadmap and content modding guide (MODDING.md forthcoming).
+
+---
