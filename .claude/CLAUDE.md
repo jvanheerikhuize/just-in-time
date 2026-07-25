@@ -1,73 +1,25 @@
-# Just In Time - AI Coding Instructions
+# Working in just-in-time
 
-## Quick Start
+Post-apocalyptic RPG in Fallout II style. Zero external dependencies; vanilla JS + Canvas. Content is data-driven (specs.config.yaml + entity files). Game runs in browser, supports modding via declarative data.
 
-Read these files for context:
-1. `.ai/CONTEXT.md` - Project overview and current state
-2. `.ai/architecture/PATTERNS.md` - Code patterns to follow
-3. `.ai/config.yaml` - AI behavior preferences
+## How to Work Here
 
-## Project
+**Architecture:**
+- `specs/` — feature specs and entity definitions (data-driven content)
+- `specs.config.yaml` — game configuration (difficulty, content toggles)
+- `src/` — game engine (UI, rendering, mechanics)
+- Savegames persist in browser localStorage
 
-Post-apocalyptic browser RPG. Vanilla JavaScript, HTML5 Canvas (isometric pixel-based rendering), no frameworks, no build step. Fallout II gameplay with Infocom humor.
+**Adding content (NPCs, quests, items):**
+1. Define entity in `specs/entities/` (YAML or JSON)
+2. Reference in quest/dialogue specs
+3. Test in-game via browser console: `game.addEntity(spec)`
+4. Commit entity + quest changes together
 
-## Rules
+**Before committing:**
+- Test that savegames persist across browser refresh
+- Verify all dialogue trees have exit nodes
+- Run `npm test` (if test suite exists) to validate specs
+- Document new content types in `MODDING.md` if creating new entity kind
 
-### Must Follow
-- **No frameworks** - Vanilla JS with ES modules only
-- **No build step** - Code runs directly in the browser
-- **No npm runtime deps** - Only `npx serve` for dev server
-- **Data-driven content** - Maps, entities, items, quests, dialogs are JS data files
-- **Event-driven** - Systems communicate via EventBus, not direct calls
-- **UIManager owns DOM** - No other file touches DOM elements
-
-### Code Conventions
-- Follow patterns in `.ai/architecture/PATTERNS.md`
-- Match existing style in the codebase
-- Use constants from `core/constants.js`, never magic numbers
-- Private methods use `_` prefix
-- Infocom-style humor for all game text
-
-### Content Workflow
-- Features require approved specs in `specs/features/`
-- Specs use Gherkin-style acceptance criteria
-- Check `specs.config.yaml` for pending work
-- Only implement specs with status `approved`
-
-## Key Systems
-
-- **Reputation**: Per-NPC integer values [-100, 100] with tier thresholds in `constants.js` (HOSTILE/UNFRIENDLY/FRIENDLY/ALLIED/ROMANCE). Dialog conditions gate on reputation. Killing entities penalizes rep with their `allies[]`.
-- **Facing**: Player `facing: {x, y}` vector updated on every move attempt. Rendered as isometric chevron + compass HUD.
-- **Entity Persistence**: Dead enemies and looted containers persist across map transitions via `MapSystem.entityStates`.
-- **Isometric Rendering**: Painter's algorithm depth sort. Tile sprites pre-rendered in `TileSprites.js`. Player/entities drawn at isometric screen positions.
-
-## Key Files
-
-| Purpose | Location |
-|---------|----------|
-| Entry point | `src/js/main.js` |
-| Game engine | `src/js/engine/Game.js` |
-| Isometric renderer | `src/js/engine/Renderer.js` |
-| Tile sprite cache | `src/js/engine/TileSprites.js` |
-| All constants | `src/js/core/constants.js` |
-| EventBus | `src/js/core/EventBus.js` |
-| UI controller | `src/js/ui/UIManager.js` |
-| Game content | `src/js/data/*.js` |
-| Feature specs | `specs/features/*.yaml` |
-
-## Adding Content
-
-- **Maps**: Add to `data/maps.js` as ASCII text + `encodeMap()`
-- **NPCs**: Add to `data/entities.js` with `dialogId` pointing to `data/dialogs.js`
-- **Quests**: Add to `data/quests.js` with stages and objectives
-- **Items**: Add to `data/items.js`
-- **Dialogs**: Add to `data/dialogs.js` with branching nodes
-- **Reputation effects**: Use `changeReputation`/`setReputation` dialog effects; add `reputation`/`reputationMax` conditions
-- **Faction allies**: Add `allies: ['entity_id']` to entity definitions for reputation penalties on kill
-
-## Forbidden Actions
-- Do not introduce build steps, transpilers, or bundlers
-- Do not add npm runtime dependencies
-- Do not break the ES module import/export structure
-- Do not change tile IDs or map encoding without updating all references
-- Do not modify save game format without migration support
+**Game is playable in browser without build step.** Test after changes.
