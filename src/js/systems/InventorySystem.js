@@ -140,7 +140,7 @@ export class InventorySystem {
   }
 
   /**
-   * Equip a weapon or armor.
+   * Equip a weapon or armor, swapping out whatever was in that slot.
    */
   equipItem(itemId) {
     const def = ITEM_DEFS[itemId];
@@ -148,29 +148,36 @@ export class InventorySystem {
 
     if (!this.hasItem(itemId)) return false;
 
-    const player = this.game.player;
-
-    if (def.type === 'weapon') {
-      // Unequip current weapon
-      if (player.equipped.weapon) {
-        this.addItem(player.equipped.weapon.id);
-      }
-      player.equipped.weapon = { ...def, id: itemId };
-      this.removeItem(itemId);
-      eventBus.emit(Events.UI_MESSAGE, 'action', `Equipped: ${def.name}`);
-    } else if (def.type === 'armor') {
-      // Unequip current armor
-      if (player.equipped.armor) {
-        this.addItem(player.equipped.armor.id);
-      }
-      player.equipped.armor = { ...def, id: itemId };
-      this.removeItem(itemId);
-      eventBus.emit(Events.UI_MESSAGE, 'action', `Equipped: ${def.name}`);
-    } else {
+    if (def.type !== 'weapon' && def.type !== 'armor') {
       eventBus.emit(Events.UI_MESSAGE, 'system', 'You can\'t equip that.');
       return false;
     }
 
+    const player = this.game.player;
+    const slot = def.type;
+    const previous = player.equipped[slot];
+
+    // The new item leaves inventory and the previous one rejoins it, so
+    // check the swap fits before mutating anything. Doing this after
+    // overwriting `equipped` (the old order) let a too-heavy previous item
+    // vanish: addItem() would refuse it, but the slot had already been
+    // overwritten and nothing put it back.
+    if (previous) {
+      const weightAfterSwap = this.getTotalWeight() - def.weight + (previous.weight || 0);
+      if (weightAfterSwap > player.carryWeight) {
+        eventBus.emit(Events.UI_MESSAGE, 'warning',
+          `Can't swap -- no room for ${previous.name} once ${def.name} is equipped.`);
+        return false;
+      }
+    }
+
+    this.removeItem(itemId);
+    player.equipped[slot] = { ...def, id: itemId };
+    if (previous) {
+      this.addItem(previous.id);
+    }
+
+    eventBus.emit(Events.UI_MESSAGE, 'action', `Equipped: ${def.name}`);
     eventBus.emit(Events.ITEM_EQUIP, itemId, def);
     eventBus.emit(Events.UI_UPDATE);
     return true;
@@ -184,7 +191,10 @@ export class InventorySystem {
     const equipped = player.equipped[slot];
     if (!equipped) return;
 
-    this.addItem(equipped.id);
+    // If there's no room, addItem() already warned the player -- leave the
+    // item equipped rather than deleting it.
+    if (!this.addItem(equipped.id)) return;
+
     player.equipped[slot] = null;
     eventBus.emit(Events.UI_MESSAGE, 'action', `Unequipped: ${equipped.name}`);
     eventBus.emit(Events.UI_UPDATE);

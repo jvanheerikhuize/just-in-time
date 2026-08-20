@@ -3,9 +3,11 @@
   "version": "0.1.0",
   "description": "Just In Time - A post-apocalyptic browser RPG in the style of Fallout II",
   "private": true,
+  "type": "module",
   "scripts": {
     "dev": "npx serve src -l 8080 --cors",
-    "start": "npx serve src -l 8080 --cors"
+    "start": "npx serve src -l 8080 --cors",
+    "test": "node --test"
   },
   "keywords": ["rpg", "game", "post-apocalyptic", "browser-game"],
   "license": "MIT"
